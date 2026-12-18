@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-figtree);
+}
+
+/* static: always written out, because the chart reads these by name at run time */
+@theme static {
+  --color-canvas: #f3f5f9;
+  --color-surface: #ffffff;
+  --color-ink: #0f1b33;
+  --color-muted: #51607a;
+  --color-line: #dfe5ee;
+  --color-accent: #1d5fd1;
+  --color-accent-strong: #164aa5;
+  --color-accent-soft: #e8f0fd;
+  --color-navy: #0f1f42;
+  --color-navy-soft: #b9c6e2;
+  /* Score colours. Each has a fill for bars and a darker text shade that is readable on its tint. */
+  --color-good: #1e9e5a;
+  --color-good-ink: #11683a;
+  --color-good-soft: #e3f5ea;
+  --color-mid: #e5a100;
+  --color-mid-ink: #7a5200;
+  --color-mid-soft: #fdf2d6;
+  --color-low: #dd5a3c;
+  --color-low-ink: #a3341a;
+  --color-low-soft: #fdeae4;
+  --color-track: #e6ebf3;
+  --shadow-card: 0 1px 2px rgb(15 27 51 / 0.05);
+  --shadow-lift: 0 12px 40px -12px rgb(15 27 51 / 0.22);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-surface shadow-card;
+  }
+  .section-title {
+    @apply text-2xl font-bold tracking-tight text-balance;
+  }
+  .btn {
+    @apply inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-accent text-white hover:bg-accent-strong;
+  }
+  .btn-secondary {
+    @apply border border-line bg-surface text-ink hover:bg-canvas;
+  }
+  .field {
+    @apply h-12 w-full rounded-xl border border-[#8090ab] bg-surface px-4 text-base text-ink placeholder:text-[#66718a];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum AuditStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum FindingStatus {
+  DETECTED
+  NOT_DETECTED
+  REQUIRES_ACCESS
+}
+
+enum Priority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum RecommendationKind {
+  IMPROVEMENT
+  USE_CASE
+}
+
+model Website {
+  id        String   @id @default(uuid())
+  origin    String   @unique
+  hostname  String
+  platform  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  audits    Audit[]
+
+  @@index([hostname])
+}
+
+model Audit {
+  id               String      @id @default(uuid())
+  websiteId        String
+  website          Website     @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  // Anonymous browser id, so scan history only lists the visitor's own scans.
+  visitorId        String
+  requestedUrl     String
+  status           AuditStatus @default(QUEUED)
+  stage            String      @default("queued")
+  progress         Int         @default(0)
+  // [{ message, at }] log of finished steps shown on the scanning page
+  steps            Json        @default("[]")
+  // string[] problems that limited the scan but did not stop it
+  warnings         Json        @default("[]")
+  error            String?
+  platform         String?
+  platformEvidence String?
+  vertical         String?
+  overallScore     Int?
+  coverage         Int?
+  // { source: "ollama" | "template", ... } see lib/ai/insights.ts
+  insights         Json?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  categories      AuditCategory[]
+  findings        AuditFinding[]
+  products        Product[]
+  evidence        ScanEvidence[]
+  recommendations AuditRecommendation[]
+  leads           Lead[]
+
+  @@index([visitorId, createdAt])
+  @@index([websiteId, createdAt])
+  @@index([status])
+}
+
+model AuditCategory {
+  id        String         @id @default(uuid())
+  auditId   String
+  audit     Audit          @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  key       String
+  name      String
+  weight    Float
+  // null when no check in the category could be verified
+  score     Int?
+  coverage  Int
+  position  Int
+  createdAt DateTime       @default(now())
+  findings  AuditFinding[]
+
+  @@unique([auditId, key])
+}
+
+model AuditFinding {
+  id             String        @id @default(uuid())
+  auditId        String
+  audit          Audit         @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  categoryId     String
+  category       AuditCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  key            String
+  name           String
+  status         FindingStatus
+  // null for REQUIRES_ACCESS, which never affects the score
+  score          Int?
+  weight         Float
+  explanation    String
+  businessImpact String
+  recommendation String
+  priority       Priority?
+  position       Int
+  createdAt      DateTime      @default(now())
+  evidence       ScanEvidence[]
+
+  @@unique([auditId, key])
+  @@index([categoryId])
+  @@index([auditId, status])
+}
+
+model ScanEvidence {
+  id        String        @id @default(uuid())
+  auditId   String
+  audit     Audit         @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  // null for scan-level records, such as the list of pages visited
+  findingId String?
+  finding   AuditFinding? @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  kind      String
+  url       String?
+  detail    String
+  createdAt DateTime      @default(now())
+
+  @@index([auditId, kind])
+  @@index([findingId])
+}
+
+model Product {
+  id                String   @id @default(uuid())
+  auditId           String
+  audit             Audit    @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  url               String
+  source            String
+  title             String
+  descriptionLength Int
+  imageCount        Int
+  category          String?
+  attributes        Json
+  variantCount      Int
+  price             Float?
+  currency          String?
+  availability      String?
+  hasStructuredData Boolean?
+  createdAt         DateTime @default(now())
+
+  @@index([auditId])
+}
+
+model AuditRecommendation {
+  id          String             @id @default(uuid())
+  auditId     String
+  audit       Audit              @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  kind        RecommendationKind
+  findingKey  String?
+  title       String
+  detail      String
+  // for USE_CASE: what the public catalogue shows about being ready for it
+  basis       String
+  priority    Priority
+  position    Int
+  createdAt   DateTime           @default(now())
+
+  @@index([auditId, kind, position])
+}
+
+model Lead {
+  id         String   @id @default(uuid())
+  auditId    String?
+  audit      Audit?   @relation(fields: [auditId], references: [id], onDelete: SetNull)
+  name       String
+  email      String
+  company    String
+  websiteUrl String
+  service    String
+  message    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([createdAt])
+  @@index([email])
+}
